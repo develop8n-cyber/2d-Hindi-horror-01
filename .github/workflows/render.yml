@@ -1,19 +1,16 @@
-name: Horror Hindi 01 — render
+name: Render Hindi Horror 01
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      quality:
-        description: Render size
-        type: choice
-        options:
-          - preview
-          - full
-        default: preview
-        required: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: horror-hindi-01-render
+  cancel-in-progress: true
 
 jobs:
   render:
@@ -23,57 +20,54 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Report scaffold status
-        run: |
-          echo "Repository scaffold is ready."
-          echo "This job becomes a video renderer once the Remotion composition and media assets are added."
-          if [ ! -f package.json ]; then
-            echo "::error::package.json is not present yet. Add the Remotion project before requesting an MP4 render."
-            exit 1
-          fi
-          if [ ! -f src/index.ts ]; then
-            echo "::error::src/index.ts is missing. Add the Remotion entry point before rendering."
-            exit 1
-          fi
-
-      - name: Setup Node
-        if: success()
-        uses: actions/setup-node@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          node-version: 20
-          cache: npm
+          python-version: '3.11'
 
-      - name: Install dependencies
-        if: success()
-        run: npm ci
-
-      - name: Render preview
-        if: success() && inputs.quality == 'preview'
-        run: |
-          npx remotion compositions src/index.ts
-          npx remotion render src/index.ts HorrorHindi01 out/horror-hindi-01-preview.mp4 --codec h264 --concurrency=2 --timeout=300000
-
-      - name: Render Full HD
-        if: success() && inputs.quality == 'full'
-        run: |
-          npx remotion compositions src/index.ts
-          npx remotion render src/index.ts HorrorHindi01 out/horror-hindi-01-full.mp4 --codec h264 --concurrency=2 --timeout=300000
-
-      - name: Verify MP4
-        if: success()
+      - name: Install FFmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
-          for f in out/*.mp4; do
-            test -s "$f"
-            ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate,channels,sample_rate -of json "$f" | tee "${f%.mp4}-ffprobe.json"
-          done
 
-      - name: Upload video artifacts
-        if: success()
+      - name: Install narration and sound dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r audio/requirements.txt
+
+      - name: Generate Hindi female narration and original horror sound mix
+        run: python audio/generate_audio.py
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install Remotion dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Confirm compositions
+        run: npx remotion compositions src/index.ts
+
+      - name: Render preview (540x960)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts HorrorHindi01Preview out/horror-hindi-01-preview.mp4 --codec h264 --concurrency=2 --timeout=300000
+
+      - name: Render final Full HD (1080x1920)
+        run: |
+          npx remotion render src/index.ts HorrorHindi01 out/horror-hindi-01-full.mp4 --codec h264 --concurrency=2 --timeout=300000
+
+      - name: Verify both MP4s
+        run: python audio/verify_render.py
+
+      - name: Upload preview, final video and diagnostics
         uses: actions/upload-artifact@v4
         with:
-          name: horror-hindi-01-${{ inputs.quality }}
-          path: out/*
+          name: horror-hindi-01-render
+          path: |
+            out/*.mp4
+            out/*.ffprobe.json
           if-no-files-found: error
           retention-days: 14
