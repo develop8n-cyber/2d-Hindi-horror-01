@@ -248,7 +248,7 @@ export const HorrorReel: React.FC = () => {
           width:'90%', textAlign:'center', whiteSpace:'pre-line', color:'#fffaf1',
           fontFamily:'Arial, Helvetica, sans-serif', fontSize:56*captionScale, lineHeight:1.18,
           fontWeight:900, letterSpacing:'-.5px', WebkitTextStroke:`${3.5*captionScale}px #05070d`,
-          paintOrder:'stroke', textShadow:`0 5px 2px #000, 0 0 18px rgba(0,0,0,.95)`,
+          textShadow:`0 5px 2px #000, 0 0 18px rgba(0,0,0,.95)`,
           padding:'0 24px'
         }}>{beat.caption}</div>
       </AbsoluteFill>
