@@ -1,0 +1,4 @@
+edge-tts==7.2.7
+pydub==0.25.1
+numpy==2.2.6
+scipy==1.15.3
