@@ -11,7 +11,7 @@ const BEATS = [
   {start: 510, end: 600, caption: 'Phir darwaza... khud khulne laga.'},
 ] as const;
 
-const clamp = {extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const};
+const cl = {extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const};
 
 const Room: React.FC<{doorOpen?: number; shadow?: boolean; lantern?: boolean}> = ({doorOpen = 0, shadow = false, lantern = true}) => (
   <>
